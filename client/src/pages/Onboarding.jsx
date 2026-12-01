@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api';
+import DocumentUpload from '../components/DocumentUpload';
 
 function Onboarding() {
   const navigate = useNavigate();
@@ -9,6 +10,7 @@ function Onboarding() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [savingKey, setSavingKey] = useState('');
+  const [docs, setDocs] = useState(null);
 
   // Load the user's steps and progress from the backend
   useEffect(() => {
@@ -77,6 +79,10 @@ function Onboarding() {
   const currentStep = data.steps.find((s) => s.status !== 'COMPLETED');
   const percent = Math.round((data.completedCount / data.totalCount) * 100);
   const allDone = !currentStep;
+  const submitted = ['SUBMITTED', 'APPROVED', 'REJECTED'].includes(
+    data.onboardingStatus
+  );
+  const docsReady = docs && docs.uploadedCount === docs.totalCount;
 
   return (
     <div className="container">
@@ -102,6 +108,7 @@ function Onboarding() {
         {data.steps.map((step, index) => {
           const isDone = step.status === 'COMPLETED';
           const isCurrent = currentStep && currentStep.key === step.key;
+          const isUploadStep = step.key === 'upload-documents';
 
           let className = 'step-card';
           if (isDone) className += ' done';
@@ -114,14 +121,30 @@ function Onboarding() {
                 <h3>{step.title}</h3>
                 <p>{step.description}</p>
 
+                {isUploadStep && (isCurrent || isDone) && (
+                  <DocumentUpload
+                    token={token}
+                    locked={isDone || submitted}
+                    onChange={setDocs}
+                  />
+                )}
+
                 {isCurrent && (
                   <button
                     className="step-button"
                     onClick={() => completeStep(step.key)}
-                    disabled={savingKey === step.key}
+                    disabled={
+                      savingKey === step.key || (isUploadStep && !docsReady)
+                    }
                   >
                     {savingKey === step.key ? 'Saving...' : 'Mark as complete'}
                   </button>
+                )}
+
+                {isCurrent && isUploadStep && !docsReady && (
+                  <p className="step-hint">
+                    Upload all required documents to continue.
+                  </p>
                 )}
               </div>
             </div>
