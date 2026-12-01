@@ -82,7 +82,7 @@ function Onboarding() {
   const submitted = ['SUBMITTED', 'APPROVED', 'REJECTED'].includes(
     data.onboardingStatus
   );
-  const docsReady = docs && docs.uploadedCount === docs.totalCount;
+    const docsReady = docs && docs.verifiedCount === docs.totalCount;
 
   return (
     <div className="container">
@@ -143,7 +143,7 @@ function Onboarding() {
 
                 {isCurrent && isUploadStep && !docsReady && (
                   <p className="step-hint">
-                    Upload all required documents to continue.
+                                        Upload all required documents. Each one must be verified to continue.
                   </p>
                 )}
               </div>

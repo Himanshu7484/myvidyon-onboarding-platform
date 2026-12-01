@@ -92,7 +92,7 @@ function DocumentUpload({ token, locked, onChange }) {
   return (
     <div className="documents">
       <p>
-        {data.uploadedCount} of {data.totalCount} documents uploaded
+                {data.verifiedCount} of {data.totalCount} documents verified
       </p>
 
       {locked && (
@@ -108,10 +108,32 @@ function DocumentUpload({ token, locked, onChange }) {
           <div key={item.key} className="doc-card">
             <div className="doc-title">{item.label}</div>
 
-            {item.uploaded ? (
-              <div className="doc-status uploaded">
-                Uploaded: {item.document.originalName} (
-                {item.document.validationStatus})
+              {item.uploaded ? (
+              <div className="doc-status">
+                <div>
+                  {item.document.originalName}{' '}
+                  <span
+                    className={`doc-badge ${item.document.validationStatus.toLowerCase()}`}
+                  >
+                    {item.document.validationStatus}
+                  </span>
+                </div>
+
+                {item.document.validationNotes && (
+                  <div
+                    className={`doc-notes ${item.document.validationStatus.toLowerCase()}`}
+                  >
+                    {item.document.validationNotes}
+                    {item.document.validationStatus === 'REJECTED' &&
+                      '. Choose a new file to replace it.'}
+                  </div>
+                )}
+
+                {item.document.validationStatus === 'PENDING' && (
+                  <div className="doc-notes">
+                    This document was not checked. Please upload it again.
+                  </div>
+                )}
               </div>
             ) : (
               <div className="doc-status">Not uploaded yet</div>

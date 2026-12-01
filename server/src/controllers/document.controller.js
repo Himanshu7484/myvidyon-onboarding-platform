@@ -3,6 +3,7 @@ const path = require('path');
 const prisma = require('../config/db');
 const { getDocumentTypesForRole } = require('../config/documentTypes');
 const { UPLOAD_DIR } = require('../middleware/upload.middleware');
+const { validateDocument } = require('../utils/documentValidator');
 
 const LOCKED_STATUSES = ['SUBMITTED', 'APPROVED', 'REJECTED'];
 
@@ -57,9 +58,17 @@ const buildDocumentList = async (userId, role) => {
     document: newestByType[type.key] || null,
   }));
 
-  const uploadedCount = documents.filter((d) => d.uploaded).length;
+    const uploadedCount = documents.filter((d) => d.uploaded).length;
+  const verifiedCount = documents.filter(
+    (d) => d.uploaded && d.document.validationStatus === 'VERIFIED'
+  ).length;
 
-  return { documents, uploadedCount, totalCount: required.length };
+  return {
+    documents,
+    uploadedCount,
+    verifiedCount,
+    totalCount: required.length,
+  };
 };
 
 // GET /api/documents
@@ -123,6 +132,12 @@ const uploadDocument = async (req, res) => {
       });
     }
 
+    // Look inside the file and decide if it is a real, usable document
+    const result = await validateDocument(
+      path.join(UPLOAD_DIR, file.filename),
+      file.mimetype
+    );
+
     const originalName = path.basename(file.originalname).slice(0, 200);
     const existing = await prisma.document.findFirst({
       where: { userId, type },
@@ -135,8 +150,8 @@ const uploadDocument = async (req, res) => {
         data: {
           originalName,
           filePath: file.filename,
-          validationStatus: 'PENDING',
-          validationNotes: null,
+          validationStatus: result.status,
+          validationNotes: result.notes,
           uploadedAt: new Date(),
         },
       });
@@ -144,7 +159,14 @@ const uploadDocument = async (req, res) => {
       await removeFile(existing.filePath);
     } else {
       await prisma.document.create({
-        data: { userId, type, originalName, filePath: file.filename },
+        data: {
+          userId,
+          type,
+          originalName,
+          filePath: file.filename,
+          validationStatus: result.status,
+          validationNotes: result.notes,
+        },
       });
       stored = true;
     }
@@ -152,6 +174,7 @@ const uploadDocument = async (req, res) => {
     const data = await buildDocumentList(userId, user.role);
     res.status(existing ? 200 : 201).json({
       message: existing ? 'Document replaced' : 'Document uploaded',
+      validation: result,
       ...data,
     });
   } catch (error) {

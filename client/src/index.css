@@ -220,3 +220,36 @@ body {
   color: #b45309;
   margin: 6px 0 0;
 }
+
+.doc-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.doc-badge.verified {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.doc-badge.rejected {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.doc-badge.pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.doc-notes {
+  font-size: 13px;
+  margin: 4px 0;
+  color: #6b7280;
+}
+
+.doc-notes.rejected {
+  color: #b91c1c;
+}
