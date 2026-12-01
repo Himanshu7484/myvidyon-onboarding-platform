@@ -1,7 +1,13 @@
 const API_URL = 'http://localhost:5001/api';
 
 export async function apiRequest(path, { method = 'GET', body, token } = {}) {
-  const headers = { 'Content-Type': 'application/json' };
+  const headers = {};
+  const isFormData = body instanceof FormData;
+
+  // JSON bodies need this header. For files the browser sets it by itself.
+  if (!isFormData) {
+    headers['Content-Type'] = 'application/json';
+  }
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
@@ -9,7 +15,7 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     method,
     headers,
-    body: body ? JSON.stringify(body) : undefined,
+    body: body ? (isFormData ? body : JSON.stringify(body)) : undefined,
   });
 
   let data = {};

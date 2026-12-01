@@ -1,5 +1,6 @@
 const prisma = require('../config/db');
 const { getStepsForRole } = require('../config/onboardingSteps');
+const { getDocumentTypesForRole } = require('../config/documentTypes');
 
 // Builds the full onboarding picture for one user:
 // the step list from the config file + the progress saved in the database.
@@ -116,6 +117,27 @@ const updateStep = async (req, res) => {
       return res
         .status(400)
         .json({ message: 'A completed step cannot be reopened' });
+    }
+
+     // 4b. The upload step needs all required documents to be uploaded
+    if (stepKey === 'upload-documents' && status === 'COMPLETED') {
+      const requiredTypes = getDocumentTypesForRole(user.role).map(
+        (t) => t.key
+      );
+      const uploadedDocs = await prisma.document.findMany({
+        where: { userId },
+        select: { type: true },
+      });
+      const uploadedTypes = uploadedDocs.map((d) => d.type);
+      const allUploaded = requiredTypes.every((t) =>
+        uploadedTypes.includes(t)
+      );
+
+      if (!allUploaded) {
+        return res
+          .status(400)
+          .json({ message: 'Upload all required documents first' });
+      }
     }
 
     // 5. Save the step (insert it the first time, update it after that)
