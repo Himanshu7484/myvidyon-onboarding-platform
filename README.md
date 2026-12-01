@@ -88,9 +88,23 @@ The required documents are defined in `server/src/config/documentTypes.js`.
 - A document can be **deleted**, which removes both the database row and the file.
 - Users can only see and delete their own documents.
 - Documents cannot be changed after the **Upload documents** step is completed, or after the application is submitted.
-- Every new document starts with the validation status `PENDING`. Automatic validation is planned for Phase 6.
+- Every new document is checked by the server (see Document Validation below) and saved as `VERIFIED` or `REJECTED`, with a reason.
 
-The file type is checked using the type reported by the browser. Checking the real content of a file is planned for Phase 6.
+## Document Validation
+
+After each upload, the server opens the saved file and runs these checks in order. The first check that fails rejects the document, and the reason is saved in `Document.validationNotes`.
+
+| Check | Rejected when |
+|---|---|
+| File size | The file is smaller than 1 KB |
+| Real file type | The first bytes (the signature) are not a real PDF, JPG or PNG |
+| Type match | The real type is different from the type that was sent |
+| Complete file | A PDF has no `%%EOF`, a PNG has no `IEND`, or a JPG has no end marker |
+| Image size | An image is smaller than 200 x 200 pixels |
+
+A rejected file is kept, so the user can read the reason, then replace or delete it. The "Upload documents" step can only be completed when **all** required documents are `VERIFIED`. The validator is `server/src/utils/documentValidator.js`.
+
+Documents uploaded before Phase 6 stay `PENDING` and must be uploaded again.
 
 ## Frontend Pages
 
@@ -147,7 +161,7 @@ Example document upload (`POST /api/documents`, body type **form-data**):
 | `type` | Text | `marksheet` |
 | `file` | File | a PNG, JPG or PDF file |
 
-Possible errors for a step update: `400` (invalid status, a previous step is not completed, the step is already completed, required documents are missing, or onboarding is already submitted), `401` (not logged in) and `404` (step not found).
+Possible errors for a step update: `400` (invalid status, a previous step is not completed, the step is already completed, required documents are not all uploaded and verified, or onboarding is already submitted), `401` (not logged in) and `404` (step not found).
 
 Possible errors for documents:
 - `400`: no file chosen, invalid document type, file type not allowed, file larger than 5 MB, file not sent in the field `file`, invalid document id, or documents are locked (the upload step is completed or onboarding is submitted)
@@ -160,5 +174,5 @@ Possible errors for documents:
 - [x] Phase 3: Frontend (register, login, protected dashboard)
 - [x] Phase 4: Onboarding steps (progress saved in the database)
 - [x] Phase 5: Document upload (upload, replace, delete, locks, upload section in the onboarding page)
-- [ ] Phase 6: Document validation
+- [x] Phase 6: Document validation (real file content check, VERIFIED or REJECTED with a reason)
 - [ ] Phase 7: AI assistant

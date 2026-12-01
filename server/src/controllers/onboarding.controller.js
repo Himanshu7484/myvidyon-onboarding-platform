@@ -119,24 +119,26 @@ const updateStep = async (req, res) => {
         .json({ message: 'A completed step cannot be reopened' });
     }
 
-     // 4b. The upload step needs all required documents to be uploaded
+         // 4b. The upload step needs all required documents to be uploaded AND verified
     if (stepKey === 'upload-documents' && status === 'COMPLETED') {
       const requiredTypes = getDocumentTypesForRole(user.role).map(
         (t) => t.key
       );
-      const uploadedDocs = await prisma.document.findMany({
+      const savedDocs = await prisma.document.findMany({
         where: { userId },
-        select: { type: true },
+        select: { type: true, validationStatus: true },
       });
-      const uploadedTypes = uploadedDocs.map((d) => d.type);
-      const allUploaded = requiredTypes.every((t) =>
-        uploadedTypes.includes(t)
+      const verifiedTypes = savedDocs
+        .filter((d) => d.validationStatus === 'VERIFIED')
+        .map((d) => d.type);
+      const allVerified = requiredTypes.every((t) =>
+        verifiedTypes.includes(t)
       );
 
-      if (!allUploaded) {
-        return res
-          .status(400)
-          .json({ message: 'Upload all required documents first' });
+      if (!allVerified) {
+        return res.status(400).json({
+          message: 'All required documents must be uploaded and verified first',
+        });
       }
     }
 
