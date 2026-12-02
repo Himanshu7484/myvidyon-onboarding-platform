@@ -41,7 +41,10 @@ function Onboarding() {
         body: { status: 'COMPLETED' },
         token,
       });
-      setData(result);
+            setData(result);
+      if (result.steps.every((s) => s.status === 'COMPLETED')) {
+        navigate('/dashboard', { state: { justSubmitted: true } });
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -129,6 +132,13 @@ function Onboarding() {
                   />
                 )}
 
+                                {isCurrent && index === data.steps.length - 1 && (
+                  <p className="step-note">
+                    Check that everything is correct. After you submit, you
+                    cannot change your documents.
+                  </p>
+                )}
+
                 {isCurrent && (
                   <button
                     className="step-button"
@@ -137,7 +147,11 @@ function Onboarding() {
                       savingKey === step.key || (isUploadStep && !docsReady)
                     }
                   >
-                    {savingKey === step.key ? 'Saving...' : 'Mark as complete'}
+                                        {savingKey === step.key
+                      ? 'Saving...'
+                      : index === data.steps.length - 1
+                        ? 'Submit application'
+                        : 'Mark as complete'}
                   </button>
                 )}
 
@@ -152,9 +166,11 @@ function Onboarding() {
         })}
       </div>
 
-      <p>
-        <Link to="/dashboard">Back to dashboard</Link>
-      </p>
+            <div className="onboarding-footer">
+        <button className="back-btn" onClick={() => navigate('/dashboard')}>
+          {allDone ? 'View my dashboard' : 'Back to dashboard'}
+        </button>
+      </div>
     </div>
   );
 }
