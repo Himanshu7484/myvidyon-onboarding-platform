@@ -119,7 +119,7 @@ const updateStep = async (req, res) => {
         .json({ message: 'A completed step cannot be reopened' });
     }
 
-         // 4b. The upload step needs all required documents to be uploaded AND verified
+     // 4b. The upload step needs all required documents to be uploaded AND verified
     if (stepKey === 'upload-documents' && status === 'COMPLETED') {
       const requiredTypes = getDocumentTypesForRole(user.role).map(
         (t) => t.key
