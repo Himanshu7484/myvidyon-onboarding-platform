@@ -9,7 +9,7 @@ through sign-up, document upload, and validation, with an embedded AI assistant.
 - Database: PostgreSQL + Prisma ORM
 - Authentication: JWT (jsonwebtoken) and bcryptjs
 - File upload: multer
-- AI: LLM-powered assistant (coming later)
+- AI: context-aware onboarding assistant (rule-based, needs no API key; an LLM can be connected later)
 
 ## Setup (Backend)
 1. Install Node.js and PostgreSQL
@@ -134,6 +134,7 @@ shows the status of each required document, and lets the user replace or delete 
 | GET | `/api/documents` | Yes | Returns the required documents and which are uploaded |
 | POST | `/api/documents` | Yes | Uploads or replaces a document (form-data: `type` and `file`) |
 | DELETE | `/api/documents/:id` | Yes | Deletes one of the user's documents |
+| POST | `/api/assistant/chat` | Yes | Sends a message to the assistant and returns a reply and suggested questions |
 
 For protected routes, send the header `Authorization: Bearer <token>`.
 
@@ -168,6 +169,16 @@ Possible errors for documents:
 - `401`: not logged in
 - `404`: document not found
 
+## AI Assistant
+
+An **Ask assistant** button appears on every page that needs a login. The assistant answers questions about the user's own onboarding, using real data from the database: the current step, the required documents and the validation result of each file.
+
+- Endpoint: `POST /api/assistant/chat` with the body `{ "message": "What should I do next?" }`. It returns `{ "reply": "...", "suggestions": [...] }`.
+- The server builds the context (role, steps, documents) for the logged-in user only. The browser sends just the message.
+- Topics it understands: next step, required documents, rejected documents, file rules, replace or delete, verification and submit.
+- It is rule-based, so it needs no API key. All the logic is in `server/src/services/assistant.service.js`. An AI service can be connected later by changing only the `generateReply` function.
+- Errors: `400` (empty message, or more than 500 characters), `401` (not logged in).
+
 ## Project Status
 - [x] Phase 1: Backend foundation (Express server, PostgreSQL, Prisma schema)
 - [x] Phase 2: Authentication (register, login, protected route)
@@ -175,4 +186,4 @@ Possible errors for documents:
 - [x] Phase 4: Onboarding steps (progress saved in the database)
 - [x] Phase 5: Document upload (upload, replace, delete, locks, upload section in the onboarding page)
 - [x] Phase 6: Document validation (real file content check, VERIFIED or REJECTED with a reason)
-- [ ] Phase 7: AI assistant
+- [x] Phase 7: AI assistant (rule-based assistant chat that uses the user's onboarding data)
